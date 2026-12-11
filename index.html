@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="How many kWh you charged and how much it cost.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="EV Charge">
+  <title>EV Charge Calculator</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --line: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    /* One screen, no scroll: the layout fills the visible height (dvh) and every size
+       scales with it, so it fits from iPhone SE in Safari up to big phones. */
+    html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
+      background: var(--bg); color: var(--text);
+      font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%; }
+    main { max-width: 480px; margin: 0 auto; height: 100vh; height: 100dvh;
+      display: flex; flex-direction: column; gap: var(--gap);
+      padding: calc(env(safe-area-inset-top) + var(--gap)) 12px calc(env(safe-area-inset-bottom) + var(--gap) + 12px); }
+    /* ↑ extra 12px at the bottom: breathing room above the browser's toolbar */
+    :root {
+      --gap: clamp(6px, 1.2dvh, 12px);
+      --pad: clamp(8px, 1.8dvh, 16px);
+      --num: clamp(24px, 4.6dvh, 40px);
+      --unit: clamp(12px, 1.9dvh, 16px);
+      --icon: clamp(20px, 3.3dvh, 28px);
+      --ruler: clamp(30px, 6dvh, 56px);
+    }
+    .card { background: var(--card); border-radius: 16px; padding: 0 var(--pad); }
+    .card.inputs { flex: 3; display: flex; flex-direction: column; min-height: 0; }
+    .card.price  { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .card.out    { flex: none; padding: var(--pad); }
+    .ic { width: var(--icon); height: var(--icon); display: block; }
+    /* icon right next to the number on the left; number stays centred above the needle */
+    .head { grid-column: 1; justify-self: end; align-self: center; color: var(--muted); }
+    .lvl-low { color: #f87171; } .lvl-mid { color: #fbbf24; } .lvl-ok { color: var(--accent); }
+    .field { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0;
+      padding: calc(var(--pad) * .6) 0; }
+    .field + .field { border-top: 1px solid var(--line); }
+    .result { display: flex; justify-content: space-between; align-items: center; padding: calc(var(--gap) * .4) 0; }
+    .result .k { color: var(--muted); }
+    .result .k .ic { width: calc(var(--icon) * 1.05); height: calc(var(--icon) * 1.05); }
+    .result.big .k { color: var(--accent); }
+    /* battery picture: grey = was, green = added */
+    .bat { display: flex; align-items: center; gap: 4px; margin-bottom: calc(var(--gap) * .6); }
+    .bat-body { position: relative; flex: 1; height: clamp(36px, 7.5dvh, 68px); border: 2.5px solid #64748b; border-radius: 12px; overflow: hidden; }
+    .bat-tip { width: 7px; height: clamp(14px, 3dvh, 26px); background: #64748b; border-radius: 0 3px 3px 0; }
+    .bat-base, .bat-add { position: absolute; top: 4px; bottom: 4px; border-radius: 7px; transition: left .2s, width .2s; }
+    .bat-base { z-index: 1; left: 4px; background: #475569; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    /* where grey and green meet the edge is straight; green rounds on the left only when starting from 0% */
+    .bat-add { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    .bat-add.from-zero { border-radius: 7px; }
+    .bat-add { background: linear-gradient(90deg, #16a34a, var(--accent)); box-shadow: 0 0 10px rgba(34,197,94,.5); }
+    .result .v { font-size: calc(var(--num) * .7); font-weight: 700; }
+    .result.big .v { font-size: calc(var(--num) * .9); color: var(--accent); }
+    .hint { color: var(--muted); font-size: 12px; line-height: 16px; height: 16px; text-align: center; }
+    .err { color: #f87171; }
+    /* number in the middle column (exactly above the needle), unit hangs to the right */
+    .value { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; }
+    .value input { grid-column: 2; }
+    .value input { width: 3ch; padding: 0 2px; background: none; border: 0; outline: 0;
+      border-bottom: 2px solid transparent; border-radius: 0; color: var(--text);
+      font-family: inherit; font-size: var(--num); font-weight: 700; line-height: 1.12; text-align: center;
+      font-variant-numeric: tabular-nums; caret-color: var(--accent); cursor: text;
+      transition: border-color .15s; }
+    .value input:focus { border-bottom-color: var(--accent); }
+    .value span { grid-column: 3; justify-self: start; color: var(--muted); font-size: var(--unit); }
+    .ruler { position: relative; flex: none; height: var(--ruler); margin-top: calc(var(--gap) * .6); cursor: grab;
+      touch-action: none; user-select: none; -webkit-user-select: none;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+              mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+    .ruler:active { cursor: grabbing; }
+    .ruler canvas { display: block; width: 100%; height: 100%; }
+    .needle { position: absolute; left: 50%; top: 0; width: 3px; height: 54%; margin-left: -1.5px;
+      background: var(--accent); border-radius: 2px; box-shadow: 0 0 8px var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+
+  <div class="card inputs">
+    <div class="field">
+      <div class="value"><div class="head"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M240,112H211.31L168,68.69A15.86,15.86,0,0,0,156.69,64H44.28A16,16,0,0,0,31,71.12L1.34,115.56A8.07,8.07,0,0,0,0,120v48a16,16,0,0,0,16,16H33a32,32,0,0,0,62,0h66a32,32,0,0,0,62,0h17a16,16,0,0,0,16-16V128A16,16,0,0,0,240,112ZM44.28,80H156.69l32,32H23ZM64,192a16,16,0,1,1,16-16A16,16,0,0,1,64,192Zm128,0a16,16,0,1,1,16-16A16,16,0,0,1,192,192Zm48-24H223a32,32,0,0,0-62,0H95a32,32,0,0,0-62,0H16V128H240Z"/></svg></div><input id="cap" aria-label="Battery capacity, kWh" type="text" inputmode="decimal" placeholder="60" autocomplete="off" enterkeyhint="next"><span>kWh</span></div>
+      <div class="ruler" id="ruler-cap" aria-hidden="true"><canvas></canvas><div class="needle"></div></div>
+    </div>
+    <div class="field">
+      <div class="value"><div class="head" id="ic-from"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z"/></svg></div><input id="from" aria-label="Start charge, %" type="text" inputmode="decimal" placeholder="20" autocomplete="off" enterkeyhint="next"><span>%</span></div>
+      <div class="ruler" id="ruler-from" aria-hidden="true"><canvas></canvas><div class="needle"></div></div>
+    </div>
+    <div class="field">
+      <div class="value"><div class="head" id="ic-to"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM144,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm-40,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z"/></svg></div><input id="to" aria-label="End charge, %" type="text" inputmode="decimal" placeholder="80" autocomplete="off" enterkeyhint="next"><span>%</span></div>
+      <div class="ruler" id="ruler-to" aria-hidden="true"><canvas></canvas><div class="needle"></div></div>
+    </div>
+  </div>
+
+  <div class="card price">
+    <div class="field">
+      <div class="value"><div class="head"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z"/></svg></div><input id="price" aria-label="Price per kWh" type="text" inputmode="decimal" placeholder="0" autocomplete="off" enterkeyhint="done"><span>₴/kWh</span></div>
+      <div class="ruler" id="ruler-price" aria-hidden="true"><canvas></canvas><div class="needle"></div></div>
+    </div>
+  </div>
+
+  <div class="card out">
+    <div class="bat" aria-hidden="true"><div class="bat-body"><div class="bat-base" id="bat-base"></div><div class="bat-add" id="bat-add"></div></div><div class="bat-tip"></div></div>
+    <div class="result" aria-label="Energy added"><span class="k"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z"/></svg></span><span class="v" id="kwh">—</span></div>
+    <div class="result big" aria-label="Cost"><span class="k"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM232,132c0,13.22-30.79,28-72,28-3.73,0-7.43-.13-11.08-.37C170.49,151.77,184,139,184,124V105.74C213.87,110.19,232,122.27,232,132ZM72,150.25V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54v23.79A163,163,0,0,1,96,152,163,163,0,0,1,72,150.25Zm96-40.32V124c0,8.39-12.41,17.4-32,22.87V123.5C148.91,120.37,159.84,115.71,168,109.93ZM96,56c41.21,0,72,14.78,72,28s-30.79,28-72,28S24,97.22,24,84,54.79,56,96,56ZM24,124V109.93c8.16,5.78,19.09,10.44,32,13.57v23.37C36.41,141.4,24,132.39,24,124Zm64,48v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41v23.46C100.41,189.4,88,180.39,88,172Zm48,26.25V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54v23.79a165.45,165.45,0,0,1-48,0Zm64-3.38V171.5c12.91-3.13,23.84-7.79,32-13.57V172C232,180.39,219.59,189.4,200,194.87Z"/></svg></span><span class="v" id="cost">—</span></div>
+    <div class="hint" id="hint"></div>
+  </div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const ids = ['cap', 'from', 'to', 'price'];
+  const KEY = 'ev-charge-calc';
+  const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
+  const fmt = (n, d) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  // restore saved values (capacity and price are usually the same every time)
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    ids.forEach(id => { if (saved[id] != null) $(id).value = String(saved[id]).replace(',', '.'); });
+  } catch {}
+
+  // battery icon follows the level: empty → full, red → amber → green
+  const BAT = {"empty": "M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8Zm48-80v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z", "low": "M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z", "medium": "M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM104,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z", "high": "M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM144,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm-40,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z", "full": "M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM184,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm-40,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm-40,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z"};
+  function batIcon(id, pct) {
+    const box = $(id);
+    if (pct == null) pct = id === 'ic-from' ? 20 : 80;
+    const k = pct < 10 ? 'empty' : pct < 35 ? 'low' : pct < 60 ? 'medium' : pct < 90 ? 'high' : 'full';
+    box.querySelector('path').setAttribute('d', BAT[k]);
+    box.className = 'head ' + (pct < 20 ? 'lvl-low' : pct < 50 ? 'lvl-mid' : 'lvl-ok');
+  }
+  // battery picture in the result: grey 0→start, green start→end
+  function batPic(from, to) {
+    const ok = from != null && to != null && from < to;
+    const f = ok ? Math.max(0, Math.min(100, from)) : 0, t = ok ? Math.max(0, Math.min(100, to)) : 0;
+    const w = p => `calc((100% - 8px) * ${p / 100})`;
+    $('bat-base').style.width = w(f);
+    $('bat-add').style.left = `calc(4px + ${w(f)})`;
+    $('bat-add').style.width = w(t - f);
+    $('bat-add').classList.toggle('from-zero', f === 0);
+  }
+
+  function calc() {
+    const [cap, from, to, price] = ids.map(id => num($(id).value));
+    const save = {}; ids.forEach(id => save[id] = $(id).value);
+    localStorage.setItem(KEY, JSON.stringify(save));
+
+    batIcon('ic-from', from); batIcon('ic-to', to); batPic(from, to);
+    $('kwh').textContent = '—'; $('cost').textContent = '—';
+    $('hint').textContent = ''; $('hint').className = 'hint';
+    if (cap == null || from == null || to == null) return;
+
+    if (cap <= 0 || from < 0 || to > 100 || from >= to) {
+      $('hint').textContent = from >= to ? 'End % must be higher than start %' : 'Check values (0–100%)';
+      $('hint').className = 'hint err';
+      return;
+    }
+    const kwh = cap * (to - from) / 100;
+    $('kwh').textContent = fmt(kwh, 2) + ' kWh';
+    if (price != null && price >= 0) $('cost').textContent = fmt(kwh * price, 2) + ' ₴';
+  }
+
+  // inputs look like plain numbers: width follows the number of characters
+  // width = real text width, measured by a hidden span with the same font
+  // (canvas.measureText doesn't know -apple-system on iOS → too narrow → clipped digits)
+  const ghost = document.createElement('span');
+  ghost.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0';
+  document.body.appendChild(ghost);
+  const fit = el => {
+    const cs = getComputedStyle(el);
+    for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariantNumeric', 'letterSpacing'])
+      ghost.style[k] = cs[k];
+    ghost.textContent = el.value || el.placeholder;
+    el.style.width = Math.ceil(ghost.getBoundingClientRect().width) + 10 + 'px'; // + padding and caret room
+  };
+  ids.forEach(id => {
+    const el = $(id);
+    el.addEventListener('input', () => { fit(el); calc(); });
+    // tap on the number → select it all, so a new value replaces the old one
+    // (select right away; swallow the mouseup that would otherwise drop the selection)
+    let keepSel = false;
+    el.addEventListener('focus', () => { el.setSelectionRange(0, el.value.length); keepSel = true; });
+    el.addEventListener('mouseup', e => { if (keepSel) { e.preventDefault(); keepSel = false; } });
+    fit(el);
+  });
+  // Enter / "next" moves to the next field
+  ids.forEach((id, i) => $(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); const n = ids[i + 1]; n ? $(n).focus() : $(id).blur(); }
+  }));
+  calc();
+
+  // ---- drag rulers: canvas scale under a fixed needle ----
+  // opts: min/max of the scale, tick = value per tick, px = pixels per tick,
+  //       snap = rounding after release, dec = decimals written to the field, def = default
+  //       lo/hi = optional functions giving dynamic limits (e.g. start must stay below end)
+  const rulers = [];
+  function makeRuler(ruler, input, { min, max, tick = 1, px, snap = 1, dec = 1, def, lo: loFn, hi: hiFn }) {
+    const ppu = px / tick;                              // pixels per 1 unit of value
+    const round = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
+    const snapTo = v => round(Math.round(v / snap) * snap, dec);
+    const cv = ruler.querySelector('canvas'), ctx = cv.getContext('2d');
+    const lo = () => Math.max(min, loFn?.() ?? min);
+    const hi = () => Math.min(max, hiFn?.() ?? max);
+    const clamp = v => Math.min(hi(), Math.max(lo(), v));
+    let val = clamp(num(input.value) ?? def), anim = 0, W = 0, H = 0;
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      const fs = Math.max(10, Math.round(H * .22));          // tick sizes follow the ruler height
+      ctx.font = fs + 'px -apple-system, sans-serif'; ctx.textAlign = 'center';
+      const half = W / 2 / ppu, l = lo(), h = hi();
+      // i = tick index; every 10th tick is major (labelled), every 5th is mid
+      for (let i = Math.ceil((val - half) / tick); i <= Math.floor((val + half) / tick); i++) {
+        const k = round(i * tick, 6);
+        if (k < min || k > max) continue;
+        const x = Math.round(W / 2 + (k - val) * ppu) + 0.5;
+        const major = i % 10 === 0, mid = i % 5 === 0;
+        ctx.globalAlpha = k < l || k > h ? 0.18 : 1;     // dim the part you can't go to
+        ctx.strokeStyle = major ? '#cbd5e1' : '#475569';
+        ctx.lineWidth = major ? 2 : 1;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H * (major ? .43 : mid ? .29 : .16)); ctx.stroke();
+        if (major) { ctx.fillStyle = '#94a3b8'; ctx.fillText(String(k), x, H - 2); }
+      }
+      ctx.globalAlpha = 1;
+    }
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      W = ruler.clientWidth; H = ruler.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr; draw();
+    }
+    new ResizeObserver(resize).observe(ruler);
+
+    // writeInput=false when the user is typing, so we don't fight their cursor
+    function setVal(v, writeInput = true) {
+      const prev = val; val = clamp(v); draw();
+      rulers.forEach(r => r !== self && r.draw());      // neighbours' dimmed zones follow
+      if (Math.floor(prev / tick) !== Math.floor(val / tick)) navigator.vibrate?.(4);
+      if (writeInput) { input.value = String(round(val, dec)); fit(input); calc(); }
+    }
+    function animateTo(target, writeInput = true, ms = 300) {
+      cancelAnimationFrame(anim);
+      const from = val, t0 = performance.now(); target = clamp(target);
+      const step = now => {
+        const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+        setVal(from + (target - from) * e, writeInput);
+        if (p < 1) anim = requestAnimationFrame(step);
+      };
+      anim = requestAnimationFrame(step);
+    }
+
+    // drag + inertia, then snap to a whole unit
+    let startX = 0, startVal = 0, samples = [];
+    ruler.addEventListener('pointerdown', e => {
+      cancelAnimationFrame(anim);
+      ruler.setPointerCapture(e.pointerId);
+      startX = e.clientX; startVal = val; samples = [{ x: e.clientX, t: e.timeStamp }];
+    });
+    ruler.addEventListener('pointermove', e => {
+      if (!ruler.hasPointerCapture(e.pointerId)) return;
+      setVal(startVal - (e.clientX - startX) / ppu);
+      samples.push({ x: e.clientX, t: e.timeStamp });
+      if (samples.length > 5) samples.shift();
+    });
+    const release = e => {
+      if (!ruler.hasPointerCapture(e.pointerId)) return;
+      ruler.releasePointerCapture(e.pointerId);
+      const a = samples[0], b = samples[samples.length - 1];
+      let v = b && b.t > a.t && e.timeStamp - b.t < 80 ? (b.x - a.x) / (b.t - a.t) : 0; // px/ms
+      v = Math.max(-2.5, Math.min(2.5, v));             // cap the fling
+      if (Math.abs(v) < 0.1) return animateTo(snapTo(val), true, 200);
+      let last = performance.now();
+      const fling = now => {
+        const dt = now - last; last = now;
+        setVal(val - v * dt / ppu);
+        v *= Math.pow(0.94, dt / 16);
+        if (Math.abs(v) > 0.05 && val > lo() && val < hi()) anim = requestAnimationFrame(fling);
+        else animateTo(snapTo(val), true, 220);
+      };
+      anim = requestAnimationFrame(fling);
+    };
+    ruler.addEventListener('pointerup', release);
+    ruler.addEventListener('pointercancel', release);
+
+    // typing slides the ruler; on leave keep the value inside the range
+    input.addEventListener('input', () => {
+      const n = num(input.value);
+      if (n != null) animateTo(n, false);
+    });
+    input.addEventListener('blur', () => {
+      const n = num(input.value);
+      if (n == null) animateTo(val);
+      else if (n < lo() || n > hi()) animateTo(clamp(n));
+    });
+    if (num(input.value) == null) { input.value = String(val); fit(input); calc(); }
+    // pull a saved value back inside the limits (e.g. old data with start ≥ end)
+    const fix = () => { const c = clamp(num(input.value) ?? val); if (c !== num(input.value)) setVal(c); };
+    const self = { draw, fix };
+    rulers.push(self);
+    return self;
+  }
+
+  makeRuler($('ruler-cap'),  $('cap'),  { min: 10, max: 200, px: 14, def: 60 });
+  // start and end limit each other: start ≤ end − 1, end ≥ start + 1
+  const rFrom = makeRuler($('ruler-from'), $('from'), { min: 0, max: 100, px: 10, def: 20, hi: () => (num($('to').value) ?? 100) - 1 });
+  const rTo   = makeRuler($('ruler-to'),   $('to'),   { min: 0, max: 100, px: 10, def: 80, lo: () => (num($('from').value) ?? 0) + 1 });
+  // price: tick = 0.1 ₴, labels every 1 ₴, snaps to kopiyky
+  makeRuler($('ruler-price'), $('price'), { min: 0, max: 30, tick: 0.1, px: 12, snap: 0.01, dec: 2, def: 4.32 });
+
+  rFrom.fix(); rTo.fix();
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); // never take sw.js from HTTP cache
+</script>
+</body>
+</html>

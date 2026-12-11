@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- full-bleed square: Android masks it (circle/squircle), iOS rounds it itself.
+       The bolt is scaled to 80% so it stays inside the maskable safe zone (r = 40%). -->
+  <rect width="512" height="512" fill="#0f172a"/>
+  <path transform="translate(256 256) scale(.8) translate(-256 -256)"
+        d="M290 64 130 288h110l-30 160 172-232H272z" fill="#22c55e"/>
+</svg>
