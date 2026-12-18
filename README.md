@@ -6,6 +6,10 @@ Set battery capacity, start % and end % — drag the rulers or tap a number to t
 plus the price per kWh. The result updates instantly. Works offline and can be
 added to the home screen.
 
+**Save session** stores the charge in the browser (IndexedDB `kwhat` → `sessions`).
+**History** lists saved sessions by month with totals; tap a session (or ✏️) to edit
+it with the same rulers, or delete it (with Undo). Data stays on the device.
+
 **Live:** https://oleksandr-storchak.github.io/kwhat/
 
 Plain HTML/CSS/JS, no build step. Deployed to GitHub Pages by

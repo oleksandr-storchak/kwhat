@@ -82,6 +82,83 @@
               mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
     .ruler:active { cursor: grabbing; }
     .ruler canvas { display: block; width: 100%; height: 100%; }
+    /* stroke icons (save / history / delete) */
+    .st { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    /* save + history buttons under the result */
+    .actions { display: flex; gap: var(--gap); margin-top: calc(var(--gap) * .6); }
+    .btn { display: flex; align-items: center; justify-content: center; gap: 8px;
+      height: clamp(38px, 5.6dvh, 50px); padding: 0 14px; border: 0; border-radius: 12px;
+      font: inherit; font-weight: 600; color: var(--text); background: var(--line); cursor: pointer;
+      -webkit-tap-highlight-color: transparent; transition: background .15s, color .15s, opacity .15s; }
+    .btn .ic { width: calc(var(--icon) * .85); height: calc(var(--icon) * .85); }
+    .btn.square { flex: none; width: clamp(38px, 5.6dvh, 50px); padding: 0; }
+    .btn.primary { flex: 1; background: var(--accent); color: #052e16; }
+    .btn.primary.done { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+    .btn:disabled { opacity: .35; cursor: default; }
+    .btn:active:not(:disabled) { opacity: .75; }
+    /* history sheet */
+    .sheet { position: fixed; inset: 0; z-index: 10; background: var(--bg); transform: translateY(100%);
+      visibility: hidden; transition: transform .25s ease, visibility 0s .25s; }
+    .sheet.open { transform: none; visibility: visible; transition: transform .25s ease; }
+    .sheet-in { max-width: 480px; height: 100%; margin: 0 auto; display: flex; flex-direction: column;
+      padding: calc(env(safe-area-inset-top) + 12px) 12px 0; }
+    .sheet header { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px; }
+    .sheet h1 { margin: 0; font-size: 22px; }
+    .list { flex: 1; overflow-y: auto; overscroll-behavior: contain;
+      padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+    .tot { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border-radius: 16px;
+      padding: 12px 8px; text-align: center; }
+    .tot b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+    .tot .money { color: var(--accent); }
+    .tot small, .item small { color: var(--muted); font-size: 12px; }
+    .month { display: flex; justify-content: space-between; margin: 18px 6px 6px; color: var(--muted);
+      font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+    .item { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; padding: 10px 4px 10px 14px;
+      background: var(--card); border-radius: 12px; }
+    .item .when { flex: 1; min-width: 0; }
+    .item b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .item .amt { text-align: right; }
+    .item .amt b { color: var(--accent); }
+    .del, .edit { flex: none; padding: 8px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+    .edit { margin-right: -8px; color: var(--text); }
+    .del .ic, .edit .ic { width: 20px; height: 20px; }
+    .item { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .item:active { background: #273449; }
+    /* edit-session sheet over the history */
+    .editor { position: fixed; inset: 0; z-index: 15; display: flex; align-items: flex-end; justify-content: center;
+      background: rgba(2, 6, 23, .6); opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+    .editor.open { opacity: 1; visibility: visible; transition: opacity .2s; }
+    .ed-card { width: 100%; max-width: 480px; margin: 0; padding: 14px 16px calc(env(safe-area-inset-bottom) + 16px);
+      background: var(--card); border-radius: 20px 20px 0 0; transform: translateY(30px); transition: transform .2s; }
+    .editor.open .ed-card { transform: none; }
+    .ed-card header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .ed-card h2 { margin: 0; font-size: 19px; }
+    .ed-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0;
+      border-bottom: 1px solid var(--line); color: var(--muted); }
+    .ed-row input { width: 52%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; outline: 0;
+      background: var(--bg); color: var(--text); color-scheme: dark; font: inherit; font-size: 17px;
+      font-variant-numeric: tabular-nums; text-align: right; }
+    .ed-row input:focus { border-color: var(--accent); }
+    /* number rows: label + editable number on the left, mini ruler (same box size as the date field) on the right */
+    .ed-lab { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; line-height: 1.2; }
+    .ed-row .ed-val { width: 100%; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+      background: none; color: var(--text); font-size: 20px; font-weight: 700; text-align: left; caret-color: var(--accent); }
+    .ed-row .ed-val:focus { border-color: var(--accent); }
+    .ruler.ed-ruler { flex: none; width: 52%; height: 44px; margin: 0; border-radius: 10px; background: var(--bg);
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+              mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+    .ed-res { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 2px 4px; }
+    .ed-res span { color: var(--muted); }
+    .ed-res b { color: var(--accent); font-size: 22px; }
+    .btn.danger { color: #f87171; }
+    .empty { margin-top: 30vh; text-align: center; color: var(--muted); }
+    /* toast with optional Undo */
+    .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); z-index: 20;
+      display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-radius: 12px;
+      background: #334155; color: var(--text); box-shadow: 0 6px 20px rgba(0,0,0,.4);
+      transform: translate(-50%, 160%); opacity: 0; transition: transform .2s, opacity .2s; pointer-events: none; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+    .toast button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
     .needle { position: absolute; left: 50%; top: 0; width: 3px; height: 54%; margin-left: -1.5px;
       background: var(--accent); border-radius: 2px; box-shadow: 0 0 8px var(--accent); }
   </style>
@@ -91,15 +168,15 @@
 
   <div class="card inputs">
     <div class="field">
-      <div class="value"><div class="head"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M240,112H211.31L168,68.69A15.86,15.86,0,0,0,156.69,64H44.28A16,16,0,0,0,31,71.12L1.34,115.56A8.07,8.07,0,0,0,0,120v48a16,16,0,0,0,16,16H33a32,32,0,0,0,62,0h66a32,32,0,0,0,62,0h17a16,16,0,0,0,16-16V128A16,16,0,0,0,240,112ZM44.28,80H156.69l32,32H23ZM64,192a16,16,0,1,1,16-16A16,16,0,0,1,64,192Zm128,0a16,16,0,1,1,16-16A16,16,0,0,1,192,192Zm48-24H223a32,32,0,0,0-62,0H95a32,32,0,0,0-62,0H16V128H240Z"/></svg></div><input id="cap" aria-label="Battery capacity, kWh" type="text" inputmode="decimal" placeholder="60" autocomplete="off" enterkeyhint="next"><span>kWh</span></div>
+      <div class="value"><div class="head"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M240,112H211.31L168,68.69A15.86,15.86,0,0,0,156.69,64H44.28A16,16,0,0,0,31,71.12L1.34,115.56A8.07,8.07,0,0,0,0,120v48a16,16,0,0,0,16,16H33a32,32,0,0,0,62,0h66a32,32,0,0,0,62,0h17a16,16,0,0,0,16-16V128A16,16,0,0,0,240,112ZM44.28,80H156.69l32,32H23ZM64,192a16,16,0,1,1,16-16A16,16,0,0,1,64,192Zm128,0a16,16,0,1,1,16-16A16,16,0,0,1,192,192Zm48-24H223a32,32,0,0,0-62,0H95a32,32,0,0,0-62,0H16V128H240Z"/></svg></div><input id="cap" aria-label="Battery capacity, kWh" type="text" inputmode="numeric" placeholder="60" autocomplete="off" enterkeyhint="next"><span>kWh</span></div>
       <div class="ruler" id="ruler-cap" aria-hidden="true"><canvas></canvas><div class="needle"></div></div>
     </div>
     <div class="field">
-      <div class="value"><div class="head" id="ic-from"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z"/></svg></div><input id="from" aria-label="Start charge, %" type="text" inputmode="decimal" placeholder="20" autocomplete="off" enterkeyhint="next"><span>%</span></div>
+      <div class="value"><div class="head" id="ic-from"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z"/></svg></div><input id="from" aria-label="Start charge, %" type="text" inputmode="numeric" placeholder="20" autocomplete="off" enterkeyhint="next"><span>%</span></div>
       <div class="ruler" id="ruler-from" aria-hidden="true"><canvas></canvas><div class="needle"></div></div>
     </div>
     <div class="field">
-      <div class="value"><div class="head" id="ic-to"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM144,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm-40,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z"/></svg></div><input id="to" aria-label="End charge, %" type="text" inputmode="decimal" placeholder="80" autocomplete="off" enterkeyhint="next"><span>%</span></div>
+      <div class="value"><div class="head" id="ic-to"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM144,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm-40,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z"/></svg></div><input id="to" aria-label="End charge, %" type="text" inputmode="numeric" placeholder="80" autocomplete="off" enterkeyhint="next"><span>%</span></div>
       <div class="ruler" id="ruler-to" aria-hidden="true"><canvas></canvas><div class="needle"></div></div>
     </div>
   </div>
@@ -116,8 +193,36 @@
     <div class="result" aria-label="Energy added"><span class="k"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z"/></svg></span><span class="v" id="kwh">—</span></div>
     <div class="result big" aria-label="Cost"><span class="k"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM232,132c0,13.22-30.79,28-72,28-3.73,0-7.43-.13-11.08-.37C170.49,151.77,184,139,184,124V105.74C213.87,110.19,232,122.27,232,132ZM72,150.25V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54v23.79A163,163,0,0,1,96,152,163,163,0,0,1,72,150.25Zm96-40.32V124c0,8.39-12.41,17.4-32,22.87V123.5C148.91,120.37,159.84,115.71,168,109.93ZM96,56c41.21,0,72,14.78,72,28s-30.79,28-72,28S24,97.22,24,84,54.79,56,96,56ZM24,124V109.93c8.16,5.78,19.09,10.44,32,13.57v23.37C36.41,141.4,24,132.39,24,124Zm64,48v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41v23.46C100.41,189.4,88,180.39,88,172Zm48,26.25V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54v23.79a165.45,165.45,0,0,1-48,0Zm64-3.38V171.5c12.91-3.13,23.84-7.79,32-13.57V172C232,180.39,219.59,189.4,200,194.87Z"/></svg></span><span class="v" id="cost">—</span></div>
     <div class="hint" id="hint"></div>
+    <div class="actions">
+      <button class="btn square" id="hist-btn" type="button" aria-label="History"><svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V5M19 20v-10"/></svg></button>
+      <button class="btn primary" id="save-btn" type="button" disabled><svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path id="save-ic" d="M12 5v14M5 12h14"/></svg><span id="save-txt">Save session</span></button>
+    </div>
   </div>
 </main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="History">
+  <div class="sheet-in">
+    <header><h1>History</h1><button class="btn square" id="sheet-close" type="button" aria-label="Close"><svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="list" id="list"></div>
+  </div>
+</div>
+<div class="editor" id="editor" role="dialog" aria-modal="true" aria-label="Edit session">
+  <form class="ed-card" id="ed-form" novalidate autocomplete="off">
+    <header><h2>Edit session</h2><button class="btn square" id="ed-close" type="button" aria-label="Close"><svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <label class="ed-row"><span>Date</span><input id="ed-ts" type="datetime-local"></label>
+    <div class="ed-row"><label class="ed-lab"><span>Battery, kWh</span><input class="ed-val" id="ed-cap" type="text" inputmode="numeric"></label><div class="ruler ed-ruler" id="edr-cap" aria-hidden="true"><canvas></canvas><div class="needle"></div></div></div>
+    <div class="ed-row"><label class="ed-lab"><span>Start, %</span><input class="ed-val" id="ed-from" type="text" inputmode="numeric"></label><div class="ruler ed-ruler" id="edr-from" aria-hidden="true"><canvas></canvas><div class="needle"></div></div></div>
+    <div class="ed-row"><label class="ed-lab"><span>End, %</span><input class="ed-val" id="ed-to" type="text" inputmode="numeric"></label><div class="ruler ed-ruler" id="edr-to" aria-hidden="true"><canvas></canvas><div class="needle"></div></div></div>
+    <div class="ed-row"><label class="ed-lab"><span>Price, ₴/kWh</span><input class="ed-val" id="ed-price" type="text" inputmode="decimal" placeholder="—"></label><div class="ruler ed-ruler" id="edr-price" aria-hidden="true"><canvas></canvas><div class="needle"></div></div></div>
+    <div class="ed-res"><span id="ed-kwh">—</span><b id="ed-cost">—</b></div>
+    <div class="hint err" id="ed-err"></div>
+    <div class="actions">
+      <button class="btn square danger" id="ed-del" type="button" aria-label="Delete session"><svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+      <button class="btn primary" id="ed-save" type="submit">Save changes</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status"><span id="toast-msg"></span><button id="toast-btn" type="button"></button></div>
 
 <script>
   const $ = id => document.getElementById(id);
@@ -125,6 +230,9 @@
   const KEY = 'ev-charge-calc';
   const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
   const fmt = (n, d) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  // current valid result (what Save would store) and the signature of the last saved one
+  let cur = null, savedSig = null;
+  const sig = c => [c.cap, c.from, c.to, c.price].join('|');
 
   // restore saved values (capacity and price are usually the same every time)
   try {
@@ -160,6 +268,7 @@
     batIcon('ic-from', from); batIcon('ic-to', to); batPic(from, to);
     $('kwh').textContent = '—'; $('cost').textContent = '—';
     $('hint').textContent = ''; $('hint').className = 'hint';
+    cur = null; updateSave();
     if (cap == null || from == null || to == null) return;
 
     if (cap <= 0 || from < 0 || to > 100 || from >= to) {
@@ -168,8 +277,20 @@
       return;
     }
     const kwh = cap * (to - from) / 100;
+    const p = price != null && price >= 0 ? price : null;
     $('kwh').textContent = fmt(kwh, 2) + ' kWh';
-    if (price != null && price >= 0) $('cost').textContent = fmt(kwh * price, 2) + ' ₴';
+    if (p != null) $('cost').textContent = fmt(kwh * p, 2) + ' ₴';
+    cur = { cap, from, to, kwh, price: p, cost: p != null ? kwh * p : null };
+    updateSave();
+  }
+
+  function updateSave() {
+    const done = !!cur && sig(cur) === savedSig;
+    const b = $('save-btn');
+    b.disabled = !cur;
+    b.classList.toggle('done', done);
+    $('save-txt').textContent = done ? 'Saved' : 'Save session';
+    $('save-ic').setAttribute('d', done ? 'M5 12.5l4.5 4.5L19 7' : 'M12 5v14M5 12h14');
   }
 
   // inputs look like plain numbers: width follows the number of characters
@@ -203,10 +324,11 @@
 
   // ---- drag rulers: canvas scale under a fixed needle ----
   // opts: min/max of the scale, tick = value per tick, px = pixels per tick,
-  //       snap = rounding after release, dec = decimals written to the field, def = default
+  //       snap = rounding after release, dec = decimals written to the field (0 = whole numbers), def = default
   //       lo/hi = optional functions giving dynamic limits (e.g. start must stay below end)
   const rulers = [];
-  function makeRuler(ruler, input, { min, max, tick = 1, px, snap = 1, dec = 1, def, lo: loFn, hi: hiFn }) {
+  function makeRuler(ruler, input, { min, max, tick = 1, px, snap = 1, dec = 0, def, lo: loFn, hi: hiFn, onChange }) {
+    const changed = onChange ?? (() => { fit(input); calc(); });   // main screen: resize the number + recalc
     const ppu = px / tick;                              // pixels per 1 unit of value
     const round = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
     const snapTo = v => round(Math.round(v / snap) * snap, dec);
@@ -249,7 +371,7 @@
       const prev = val; val = clamp(v); draw();
       rulers.forEach(r => r !== self && r.draw());      // neighbours' dimmed zones follow
       if (Math.floor(prev / tick) !== Math.floor(val / tick)) navigator.vibrate?.(4);
-      if (writeInput) { input.value = String(round(val, dec)); fit(input); calc(); }
+      if (writeInput) { input.value = String(round(val, dec)); changed(); }
     }
     function animateTo(target, writeInput = true, ms = 300) {
       cancelAnimationFrame(anim);
@@ -303,12 +425,14 @@
     input.addEventListener('blur', () => {
       const n = num(input.value);
       if (n == null) animateTo(val);
-      else if (n < lo() || n > hi()) animateTo(clamp(n));
+      else if (clamp(snapTo(n)) !== n) animateTo(clamp(snapTo(n)));   // outside the range or too many decimals
     });
-    if (num(input.value) == null) { input.value = String(val); fit(input); calc(); }
+    if (num(input.value) == null) { input.value = String(val); changed(); }
     // pull a saved value back inside the limits (e.g. old data with start ≥ end)
-    const fix = () => { const c = clamp(num(input.value) ?? val); if (c !== num(input.value)) setVal(c); };
-    const self = { draw, fix };
+    const fix = () => { const c = clamp(snapTo(num(input.value) ?? val)); if (c !== num(input.value)) setVal(c); };
+    // jump without animation and without touching the field (editor opening another session)
+    const jump = v => { cancelAnimationFrame(anim); val = clamp(v ?? def); draw(); };
+    const self = { draw, fix, jump };
     rulers.push(self);
     return self;
   }
@@ -321,6 +445,216 @@
   makeRuler($('ruler-price'), $('price'), { min: 0, max: 30, tick: 0.1, px: 12, snap: 0.01, dec: 2, def: 4.32 });
 
   rFrom.fix(); rTo.fix();
+
+  // ---- saved sessions: IndexedDB "kwhat" → store "sessions" ----
+  // record: { id, ts, cap, from, to, kwh, price, cost }  (price/cost null when no price was set)
+  const DB = (() => {
+    let opening;
+    const open = () => opening ??= new Promise((res, rej) => {
+      const r = indexedDB.open('kwhat', 1);
+      r.onupgradeneeded = () => {
+        const s = r.result.createObjectStore('sessions', { keyPath: 'id', autoIncrement: true });
+        s.createIndex('ts', 'ts');
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => { opening = null; rej(r.error); };
+    });
+    const run = async (mode, fn) => {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const t = db.transaction('sessions', mode), req = fn(t.objectStore('sessions'));
+        t.oncomplete = () => res(req.result);
+        t.onerror = t.onabort = () => rej(t.error);
+      });
+    };
+    return {
+      add: rec => run('readwrite', s => s.add(rec)),
+      put: rec => run('readwrite', s => s.put(rec)),
+      get: id => run('readonly', s => s.get(id)),
+      del: id => run('readwrite', s => s.delete(id)),
+      all: () => run('readonly', s => s.index('ts').getAll()),   // oldest → newest
+    };
+  })();
+
+  let toastTimer;
+  function toast(msg, action, onAction) {
+    clearTimeout(toastTimer);
+    $('toast-msg').textContent = msg;
+    const b = $('toast-btn');
+    b.textContent = action || ''; b.hidden = !action;
+    b.onclick = () => { $('toast').classList.remove('show'); onAction?.(); };
+    $('toast').classList.add('show');
+    toastTimer = setTimeout(() => $('toast').classList.remove('show'), action ? 4500 : 2500);
+  }
+
+  $('save-btn').addEventListener('click', async () => {
+    if (!cur || sig(cur) === savedSig) return;
+    const rec = { ts: Date.now(), ...cur };
+    try {
+      await DB.add(rec);
+      savedSig = sig(rec); updateSave();
+      navigator.vibrate?.(15);
+      navigator.storage?.persist?.();          // ask the browser not to evict our data
+      toast('Session saved', 'History', openSheet);
+    } catch (e) { toast('Could not save: ' + (e?.message || e)); }
+  });
+
+  // ---- history sheet ----
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sumKwh = a => a.reduce((s, r) => s + r.kwh, 0);
+  const sumCost = a => a.reduce((s, r) => s + (r.cost || 0), 0);
+  const PENCIL = '<svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l4 4M4 20l1-5L16 4l4 4L9 19z"/></svg>';
+  const TRASH = '<svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+
+  async function render() {
+    const list = $('list');
+    let all;
+    try { all = (await DB.all()).reverse(); }
+    catch (e) { list.innerHTML = `<div class="empty">Storage unavailable: ${esc(e?.message || e)}</div>`; return; }
+    if (!all.length) {
+      list.innerHTML = '<div class="empty">No saved sessions yet.<br>Set the values and tap “Save session”.</div>';
+      return;
+    }
+    let html = `<div class="tot">
+      <div><b>${all.length}</b><small>sessions</small></div>
+      <div><b>${fmt(sumKwh(all), 1)}</b><small>kWh</small></div>
+      <div><b class="money">${fmt(sumCost(all), 0)}</b><small>₴ spent</small></div></div>`;
+    const months = new Map();                       // "2026-12" → records, newest first
+    for (const r of all) {
+      const d = new Date(r.ts), k = d.getFullYear() + '-' + d.getMonth();
+      if (!months.has(k)) months.set(k, []);
+      months.get(k).push(r);
+    }
+    for (const recs of months.values()) {
+      const m = new Date(recs[0].ts).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+      html += `<div class="month"><span>${m}</span><span>${fmt(sumKwh(recs), 1)} kWh · ${fmt(sumCost(recs), 0)} ₴</span></div>`;
+      for (const r of recs) {
+        const d = new Date(r.ts);
+        const when = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' +
+                     d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        html += `<div class="item" data-id="${r.id}" role="button" tabindex="0" aria-label="Edit session">
+          <div class="when"><b>${when}</b><small>${r.from}% → ${r.to}% · ${r.cap} kWh battery</small></div>
+          <div class="amt"><b>${r.cost != null ? fmt(r.cost, 2) + ' ₴' : '—'}</b><small>${fmt(r.kwh, 2)} kWh${r.price != null ? ' · ' + fmt(r.price, 2) + ' ₴/kWh' : ''}</small></div>
+          <button class="edit" type="button" aria-label="Edit">${PENCIL}</button>
+          <button class="del" type="button" data-id="${r.id}" aria-label="Delete">${TRASH}</button></div>`;
+      }
+    }
+    list.innerHTML = html;
+  }
+
+  async function removeSession(id) {
+    const rec = await DB.get(id);
+    await DB.del(id);
+    render();
+    if (rec) toast('Session deleted', 'Undo', async () => { await DB.put(rec); render(); });
+  }
+
+  // tap a row → edit it; the trash icon deletes right away (with Undo)
+  $('list').addEventListener('click', e => {
+    const del = e.target.closest('.del');
+    if (del) return removeSession(Number(del.dataset.id));
+    const item = e.target.closest('.item');
+    if (item) openEditor(Number(item.dataset.id));
+  });
+
+  // ---- edit a saved session ----
+  const ED = ['cap', 'from', 'to', 'price'];
+  const toLocalInput = ts => { const d = new Date(ts); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+  let editing = null;                              // the record being edited
+
+  // read + validate the form → { ok, err, values }
+  function edRead() {
+    const v = Object.fromEntries(ED.map(k => [k, num($('ed-' + k).value)]));
+    ['cap', 'from', 'to'].forEach(k => { if (v[k] != null) v[k] = Math.round(v[k]); });   // whole numbers
+    const ts = $('ed-ts').value ? new Date($('ed-ts').value).getTime() : NaN;
+    let err = '';
+    if (!isFinite(ts)) err = 'Set the date';
+    else if (v.cap == null || v.from == null || v.to == null) err = 'Fill in battery, start and end';
+    else if (v.cap <= 0 || v.from < 0 || v.to > 100) err = 'Check values (0–100%)';
+    else if (v.from >= v.to) err = 'End % must be higher than start %';
+    else if (v.price != null && v.price < 0) err = 'Price can’t be negative';
+    if (err) return { err };
+    const kwh = v.cap * (v.to - v.from) / 100;
+    return { values: { ts, cap: v.cap, from: v.from, to: v.to, kwh, price: v.price, cost: v.price != null ? kwh * v.price : null } };
+  }
+  function edUpdate() {
+    const { err, values: r } = edRead();
+    $('ed-err').textContent = err || '';
+    $('ed-save').disabled = !!err;
+    $('ed-kwh').textContent = r ? fmt(r.kwh, 2) + ' kWh' : '—';
+    $('ed-cost').textContent = r?.cost != null ? fmt(r.cost, 2) + ' ₴' : '—';
+  }
+  ['ts', ...ED].forEach(k => $('ed-' + k).addEventListener('input', edUpdate));
+  // same rulers as on the main screen; start/end limit each other here too
+  const edR = {
+    cap:   makeRuler($('edr-cap'),   $('ed-cap'),   { min: 10, max: 200, px: 14, def: 60, onChange: edUpdate }),
+    from:  makeRuler($('edr-from'),  $('ed-from'),  { min: 0, max: 100, px: 10, def: 20, onChange: edUpdate, hi: () => (num($('ed-to').value) ?? 100) - 1 }),
+    to:    makeRuler($('edr-to'),    $('ed-to'),    { min: 0, max: 100, px: 10, def: 80, onChange: edUpdate, lo: () => (num($('ed-from').value) ?? 0) + 1 }),
+    price: makeRuler($('edr-price'), $('ed-price'), { min: 0, max: 30, tick: 0.1, px: 12, snap: 0.01, dec: 2, def: 4.32, onChange: edUpdate }),
+  };
+
+  const editorOpen = () => $('editor').classList.contains('open');
+  async function openEditor(id) {
+    editing = await DB.get(id);
+    if (!editing) return render();
+    $('ed-ts').value = toLocalInput(editing.ts);
+    ED.forEach(k => $('ed-' + k).value = editing[k] == null ? '' : String(k === 'price' ? editing[k] : Math.round(editing[k])));
+    ED.forEach(k => edR[k].jump(num($('ed-' + k).value)));   // after all fields are set: start/end limits read them
+    edUpdate();
+    clearTimeout(toastTimer); $('toast').classList.remove('show');   // don't cover the Save button
+    $('editor').classList.add('open');
+    history.pushState({ sheet: 1, editor: 1 }, '');
+  }
+  function closeEditor() {
+    document.activeElement?.blur?.();
+    if (history.state?.editor) history.back();     // → popstate closes it
+    else $('editor').classList.remove('open');
+  }
+  $('ed-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const { err, values } = edRead();
+    if (err || !editing) return;
+    try {
+      await DB.put({ ...editing, ...values });
+      closeEditor(); render();
+      toast('Session updated');
+    } catch (e) { toast('Could not save: ' + (e?.message || e)); }
+  });
+  $('ed-del').addEventListener('click', () => { const id = editing?.id; closeEditor(); if (id != null) removeSession(id); });
+  $('ed-close').addEventListener('click', closeEditor);
+  $('editor').addEventListener('click', e => { if (e.target === $('editor')) closeEditor(); });   // tap on the dimmed area
+  // Enter in a field → next field, Enter in the last one → save
+  ED.forEach((k, i) => $('ed-' + k).addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const n = ED[i + 1];
+    n ? $('ed-' + n).focus() : $('ed-form').requestSubmit();
+  }));
+
+  // the sheet and the editor are history entries, so Android's back button / gesture closes them
+  const sheetOpen = () => $('sheet').classList.contains('open');
+  function openSheet() {
+    if (sheetOpen()) return render();
+    document.activeElement?.blur?.();
+    render();
+    $('sheet').classList.add('open');
+    history.pushState({ sheet: 1 }, '');
+  }
+  function closeSheet() {
+    if (history.state?.sheet) history.back();      // → popstate closes it
+    else $('sheet').classList.remove('open');
+  }
+  addEventListener('popstate', () => {
+    const st = history.state || {};
+    if (!st.editor) $('editor').classList.remove('open');
+    if (!st.sheet) $('sheet').classList.remove('open');
+  });
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (editorOpen()) closeEditor(); else if (sheetOpen()) closeSheet();
+  });
+  $('hist-btn').addEventListener('click', openSheet);
+  $('sheet-close').addEventListener('click', closeSheet);
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); // never take sw.js from HTTP cache
 </script>
